@@ -1,6 +1,9 @@
-﻿name: Package GRCompressor Release
+
+name: Package GRCompressor Release
 
 on:
+  workflow_dispatch:
+
   push:
     tags:
       - "v*"
@@ -16,15 +19,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Package compressor
+      - name: Verify compressor output folder
         shell: pwsh
         env:
           PACKAGE_DIR: "YOUR_COMPILED_PROGRAM_FOLDER"
         run: |
           if (!(Test-Path $env:PACKAGE_DIR)) {
-            throw "Compressor output folder was not found."
+            throw "Compressor output folder was not found: $env:PACKAGE_DIR"
           }
 
+      - name: Package compressor
+        shell: pwsh
+        env:
+          PACKAGE_DIR: "YOUR_COMPILED_PROGRAM_FOLDER"
+        run: |
           $zip = "GRCompressor-${{ github.ref_name }}.zip"
 
           Compress-Archive `
@@ -32,7 +40,14 @@ jobs:
             -DestinationPath $zip `
             -Force
 
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GRCompressor-${{ github.ref_name }}
+          path: GRCompressor-${{ github.ref_name }}.zip
+
       - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
