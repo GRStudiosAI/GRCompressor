@@ -9,11 +9,6 @@ on:
         required: true
         type: string
 
-      release_message:
-        description: "Release description"
-        required: true
-        type: string
-
   push:
     tags:
       - "v*"
@@ -29,12 +24,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set release information
+      - name: Set release version
         id: release
         shell: pwsh
         env:
           INPUT_VERSION: ${{ inputs.version }}
-          INPUT_MESSAGE: ${{ inputs.release_message }}
           PUSH_TAG: ${{ github.ref_name }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
@@ -44,18 +38,12 @@ jobs:
             if ($version -notmatch '^v') {
               $version = "v$version"
             }
-
-            $message = $env:INPUT_MESSAGE.Trim()
           }
           else {
             $version = $env:PUSH_TAG
-            $message = "GRCompressor $version release."
           }
 
           "version=$version" >> $env:GITHUB_OUTPUT
-          "message<<EOF" >> $env:GITHUB_OUTPUT
-          $message >> $env:GITHUB_OUTPUT
-          "EOF" >> $env:GITHUB_OUTPUT
 
       - name: Create ZIP archive
         shell: pwsh
@@ -77,13 +65,44 @@ jobs:
             -DestinationPath $zip `
             -Force
 
-      - name: Publish GitHub Release
+      - name: Publish Professional GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.release.outputs.version }}
           target_commitish: ${{ github.sha }}
           name: GRCompressor ${{ steps.release.outputs.version }}
           body: |
-            ${{ steps.release.outputs.message }}
+            # GRCompressor ${{ steps.release.outputs.version }}
+
+            ## Official Software Release
+
+            GRCompressor is a software utility developed by GR Studios AI LLC.
+
+            This release provides the complete GRCompressor project package in a single downloadable ZIP archive, bringing the application files and supporting resources together for convenient distribution.
+
+            ## Package Highlights
+
+            - Complete repository package.
+            - Application files and supporting resources.
+            - Convenient ZIP distribution.
+            - Version-specific release archive.
+
+            ## Installation
+
+            1. Download the GRCompressor ZIP archive below.
+            2. Extract the archive to your preferred directory.
+            3. Locate and launch the application executable.
+
+            ## Release Details
+
+            - **Product:** GRCompressor
+            - **Version:** ${{ steps.release.outputs.version }}
+            - **Release Type:** Official Software Release
+            - **Developer:** GR Studios AI LLC
+
+            ---
+
+            **GR Studios AI LLC**  
+            *Where Imagination Meets Intelligence.*
           files: GRCompressor-${{ steps.release.outputs.version }}.zip
           fail_on_unmatched_files: true
